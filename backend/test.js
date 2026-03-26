@@ -1,0 +1,1 @@
+import "dotenv/config"; import { PrismaClient } from "@prisma/client"; const prisma = new PrismaClient({ adapter: null, datasourceUrl: process.env.DATABASE_URL }); async function main() { await prisma.$connect(); console.log("Connected!"); } main().catch(console.error);
