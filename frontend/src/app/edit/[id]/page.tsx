@@ -3,8 +3,11 @@
 import { useState, useEffect, FormEvent } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
+import { useAuth } from '@/context/AuthContext';
+import api from '@/lib/api';
 
 export default function EditProduct() {
+  const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const params = useParams();
   const id = params.id;
@@ -21,11 +24,17 @@ export default function EditProduct() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (!authLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, authLoading, router]);
+
+  useEffect(() => {
     const fetchProduct = async () => {
+      if (!user) return;
       try {
-        const res = await fetch(`http://localhost:3001/products/${id}`);
-        if (!res.ok) throw new Error('Produk tidak ditemukan');
-        const data = await res.json();
+        const res = await api.get(`/products/${id}`);
+        const data = res.data;
         setFormData({
           brand: data.brand,
           type: data.type,
@@ -34,13 +43,15 @@ export default function EditProduct() {
           description: data.description
         });
       } catch (err: any) {
-        setError(err.message);
+        setError(err.response?.data?.message || err.message || 'Produk tidak ditemukan');
       } finally {
         setInitialLoading(false);
       }
     };
-    fetchProduct();
-  }, [id]);
+    if (user && id) {
+      fetchProduct();
+    }
+  }, [id, user]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -53,34 +64,27 @@ export default function EditProduct() {
     setError('');
 
     try {
-      const res = await fetch(`http://localhost:3001/products/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          brand: formData.brand,
-          type: formData.type,
-          stock: Number(formData.stock),
-          price: Number(formData.price),
-          description: formData.description
-        })
+      await api.put(`/products/${id}`, {
+        brand: formData.brand,
+        type: formData.type,
+        stock: Number(formData.stock),
+        price: Number(formData.price),
+        description: formData.description
       });
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.message || 'Gagal mengubah kendaraan');
-      }
 
       router.push('/');
     } catch (err: any) {
-      setError(err.message);
+      setError(err.response?.data?.message || err.message || 'Gagal mengubah kendaraan');
       setLoading(false);
     }
   };
 
-  if (initialLoading) {
+  if (authLoading || !user || initialLoading) {
     return (
-      <div className="container" style={{ maxWidth: '800px', textAlign: 'center' }}>
-        <p>Memuat data kendaraan...</p>
+      <div className="min-h-screen flex items-center justify-center bg-[#0f172a] text-white">
+        <div className="animate-pulse text-xl">
+          {authLoading || !user ? 'Memverifikasi sesi...' : 'Memuat data kendaraan...'}
+        </div>
       </div>
     );
   }

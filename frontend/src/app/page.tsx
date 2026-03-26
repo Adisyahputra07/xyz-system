@@ -2,6 +2,9 @@
 
 import { useEffect, useState, FormEvent } from 'react';
 import Link from 'next/link';
+import { useAuth } from '@/context/AuthContext';
+import { useRouter } from 'next/navigation';
+import api from '@/lib/api';
 
 interface Product {
   id: number;
@@ -13,18 +16,23 @@ interface Product {
 }
 
 export default function Home() {
+  const { user, loading: authLoading, logout } = useAuth();
+  const router = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
 
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, authLoading, router]);
+
   const fetchProducts = async (query = '') => {
     setLoading(true);
     try {
-      const res = await fetch(`http://localhost:3001/products${query ? `?search=${encodeURIComponent(query)}` : ''}`);
-      if (res.ok) {
-        const data = await res.json();
-        setProducts(data);
-      }
+      const res = await api.get(`/products${query ? `?search=${encodeURIComponent(query)}` : ''}`);
+      setProducts(res.data);
     } catch (err) {
       console.error('Failed to fetch:', err);
     }
@@ -32,8 +40,10 @@ export default function Home() {
   };
 
   useEffect(() => {
-    fetchProducts();
-  }, []);
+    if (user) {
+      fetchProducts();
+    }
+  }, [user]);
 
   const handleSearch = (e: FormEvent) => {
     e.preventDefault();
@@ -43,21 +53,40 @@ export default function Home() {
   const handleDelete = async (id: number) => {
     if (confirm('Apakah Anda yakin ingin menghapus data kendaraan ini?')) {
       try {
-        const res = await fetch(`http://localhost:3001/products/${id}`, { method: 'DELETE' });
-        if (res.ok) {
-          setProducts(products.filter(p => p.id !== id));
-        }
+        await api.delete(`/products/${id}`);
+        setProducts(products.filter(p => p.id !== id));
       } catch (err) {
         console.error('Failed to delete:', err);
       }
     }
   };
 
+  if (authLoading || !user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#0f172a] text-white">
+        <div className="animate-pulse text-xl">Memuat...</div>
+      </div>
+    );
+  }
+
   return (
     <div className="container">
-      <div className="header">
-        <h1>PT XYZ Automotive</h1>
-        <p>Manajemen Data Kendaraan Bekas</p>
+      <div className="header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div>
+          <h1>PT XYZ Automotive</h1>
+          <p>Manajemen Data Kendaraan Bekas</p>
+        </div>
+        <div className="user-profile" style={{ textAlign: 'right' }}>
+          <div style={{ fontWeight: 600, color: '#f8fafc' }}>{user.name}</div>
+          <div style={{ fontSize: '0.875rem', color: '#94a3b8', marginBottom: '0.5rem' }}>{user.email}</div>
+          <button 
+            onClick={logout} 
+            className="btn btn-danger" 
+            style={{ padding: '0.4rem 1rem', fontSize: '0.875rem' }}
+          >
+            Keluar
+          </button>
+        </div>
       </div>
 
       <div className="card">

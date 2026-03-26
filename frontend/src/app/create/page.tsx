@@ -1,10 +1,13 @@
 "use client";
 
-import { useState, FormEvent } from 'react';
+import { useState, FormEvent, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useAuth } from '@/context/AuthContext';
+import api from '@/lib/api';
 
 export default function CreateProduct() {
+  const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const [formData, setFormData] = useState({
     brand: '',
@@ -15,6 +18,12 @@ export default function CreateProduct() {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, authLoading, router]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -27,29 +36,28 @@ export default function CreateProduct() {
     setError('');
 
     try {
-      const res = await fetch('http://localhost:3001/products', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          brand: formData.brand,
-          type: formData.type,
-          stock: Number(formData.stock),
-          price: Number(formData.price),
-          description: formData.description
-        })
+      await api.post('/products', {
+        brand: formData.brand,
+        type: formData.type,
+        stock: Number(formData.stock),
+        price: Number(formData.price),
+        description: formData.description
       });
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.message || 'Gagal menambahkan kendaraan');
-      }
 
       router.push('/');
     } catch (err: any) {
-      setError(err.message);
+      setError(err.response?.data?.message || err.message || 'Gagal menambahkan kendaraan');
       setLoading(false);
     }
   };
+
+  if (authLoading || !user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#0f172a] text-white">
+        <div className="animate-pulse text-xl">Memuat...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="container" style={{ maxWidth: '800px' }}>
