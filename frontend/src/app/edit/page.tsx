@@ -1,16 +1,16 @@
 "use client";
 
-import { useState, useEffect, FormEvent } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useState, useEffect, FormEvent, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
 
-export default function EditProduct() {
+function EditProductContent() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
-  const params = useParams();
-  const id = params.id;
+  const searchParams = useSearchParams();
+  const id = searchParams.get('id');
 
   const [formData, setFormData] = useState({
     brand: '',
@@ -134,5 +134,17 @@ export default function EditProduct() {
         </form>
       </div>
     </div>
+  );
+}
+
+export default function EditProduct() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center bg-[#0f172a] text-white">
+        <div className="animate-pulse text-xl">Memuat...</div>
+      </div>
+    }>
+      <EditProductContent />
+    </Suspense>
   );
 }

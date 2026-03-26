@@ -153,7 +153,7 @@ export default function Home() {
                       {product.description}
                     </td>
                     <td className="actions">
-                      <Link href={`/edit/${product.id}`} className="btn btn-edit">Edit</Link>
+                      <Link href={`/edit?id=${product.id}`} className="btn btn-edit">Edit</Link>
                       <button onClick={() => handleDelete(product.id)} className="btn btn-danger">Hapus</button>
                     </td>
                   </tr>
